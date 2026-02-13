@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ONE KICK Football Prediction Bot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, query, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD5-o9cN6XQoLSB8gzCAyewju5utqLAr10",
+            authDomain: "one-kick-official.firebaseapp.com",
+            projectId: "one-kick-official",
+            storageBucket: "one-kick-official.firebasestorage.app",
+            messagingSenderId: "10860561236",
+            appId: "1:10860561236:web:3b036438ce9c84cb2c7ec1",
+            measurementId: "G-0RC4Z6EDWV"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        signInAnonymously(auth).catch(err => console.error("Auth Error:", err));
+
+        const getFormattedDate = () => {
+            const today = new Date();
+            return today.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        };
+
+        window.fb = {
+            db,
+            saveMatch: async (data) => {
+                try {
+                    const dateStr = getFormattedDate(); 
+                    await addDoc(collection(db, "daily_tips"), { 
+                        ...data, 
+                        date: dateStr, 
+                        result: "", 
+                        timestamp: Date.now() 
+                    });
+                    return true;
+                } catch (e) { return false; }
+            },
+            updateResult: async (id, resultText) => {
+                try {
+                    await updateDoc(doc(db, "daily_tips", id), { result: resultText });
+                    return true;
+                } catch (e) { return false; }
+            },
+            deleteMatch: async (id) => {
+                try {
+                    await deleteDoc(doc(db, "daily_tips", id));
+                    return true;
+                } catch (e) { return false; }
+            },
+            listenToMatches: (callback) => {
+                return onSnapshot(query(collection(db, "daily_tips")), (snapshot) => {
+                    const data = [];
+                    snapshot.forEach(doc => data.push({ id: doc.id, ...doc.data() }));
+                    data.sort((a, b) => b.timestamp - a.timestamp);
+                    callback(data);
+                });
+            },
+            saveSponsor: async (name, img) => {
+                try {
+                    await addDoc(collection(db, "sponsors"), { name, img, timestamp: Date.now() });
+                    return true;
+                } catch (e) { return false; }
+            },
+            deleteSponsor: async (id) => {
+                try {
+                    await deleteDoc(doc(db, "sponsors", id));
+                    return true;
+                } catch (e) { return false; }
+            },
+            listenToSponsors: (callback) => {
+                return onSnapshot(query(collection(db, "sponsors")), (snapshot) => {
+                    const data = [];
+                    snapshot.forEach(doc => data.push({ id: doc.id, ...doc.data() }));
+                    callback(data);
+                });
+            }
+        };
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pyidaungsu:wght@400;700&display=swap');
+        
+        :root {
+            --neon-pink: #f43f5e;
+            --neon-blue: #0ea5e9;
+            --neon-emerald: #10b981;
+        }
+
+        body { 
+            font-family: 'Pyidaungsu', sans-serif; 
+            background: #050505; 
+            color: #ffffff; 
+            -webkit-tap-highlight-color: transparent; 
+            overflow-x: hidden;
+        }
+
+        /* Neon Glow Effects */
+        .neon-text-pink { text-shadow: 0 0 10px rgba(244, 63, 94, 0.8); }
+        .neon-text-blue { text-shadow: 0 0 10px rgba(14, 165, 233, 0.8); }
+        .neon-border-pink { border: 1px solid rgba(244, 63, 94, 0.5); box-shadow: 0 0 15px rgba(244, 63, 94, 0.2); }
+        .neon-border-blue { border: 1px solid rgba(14, 165, 233, 0.4); box-shadow: 0 0 15px rgba(14, 165, 233, 0.15); }
+        .neon-icon { filter: drop-shadow(0 0 5px var(--neon-pink)); }
+
+        .glass-card { 
+            background: rgba(255, 255, 255, 0.02); 
+            backdrop-filter: blur(15px); 
+            border: 1px solid rgba(255, 255, 255, 0.05); 
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .red-gradient-btn { 
+            background: linear-gradient(135deg, #f43f5e 0%, #9f1239 100%); 
+            box-shadow: 0 0 20px rgba(244, 63, 94, 0.4);
+            transition: 0.3s;
+        }
+        .red-gradient-btn:active { transform: scale(0.95); box-shadow: 0 0 10px rgba(244, 63, 94, 0.6); }
+
+        .tg-gradient-btn { 
+            background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%); 
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.3);
+            transition: 0.3s;
+        }
+        .tg-gradient-btn:active { transform: scale(0.95); box-shadow: 0 0 10px rgba(14, 165, 233, 0.5); }
+
+        .input-field { 
+            background: rgba(255, 255, 255, 0.03); 
+            border: 1px solid rgba(255, 255, 255, 0.08); 
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+        }
+        .input-field:focus { 
+            border-color: var(--neon-pink); 
+            outline: none; 
+            background: rgba(255, 255, 255, 0.06); 
+            box-shadow: 0 0 15px rgba(244, 63, 94, 0.15);
+        }
+        
+        .tab-btn { 
+            color: #444; 
+            transition: all 0.4s ease; 
+            font-weight: bold; 
+            border-bottom: 2px solid transparent; 
+            position: relative;
+        }
+        .tab-btn.active { 
+            border-bottom: 2px solid var(--neon-pink); 
+            color: var(--neon-pink); 
+            text-shadow: 0 0 8px rgba(244, 63, 94, 0.5);
+        }
+        
+        .sub-tab-btn { 
+            padding: 8px 20px; 
+            border-radius: 30px; 
+            font-size: 10px; 
+            font-weight: bold; 
+            transition: 0.3s; 
+            background: rgba(255,255,255,0.03); 
+            color: #555; 
+            border: 1px solid rgba(255,255,255,0.05); 
+        }
+        .sub-tab-btn.active { 
+            background: rgba(14, 165, 233, 0.1); 
+            color: var(--neon-blue); 
+            border-color: rgba(14, 165, 233, 0.4);
+            box-shadow: 0 0 10px rgba(14, 165, 233, 0.1);
+        }
+
+        /* Tips Card Blue Style */
+        .card-tip-active {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.08) 0%, rgba(14, 165, 233, 0.02) 100%);
+            border: 1px solid rgba(14, 165, 233, 0.3) !important;
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.05);
+        }
+
+        .card-win { 
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(16, 185, 129, 0.02) 100%); 
+            border: 1px solid rgba(16, 185, 129, 0.3) !important;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.05);
+        }
+        .card-loss { 
+            background: linear-gradient(135deg, rgba(244, 63, 94, 0.1) 0%, rgba(244, 63, 94, 0.02) 100%); 
+            border: 1px solid rgba(244, 63, 94, 0.3) !important;
+            box-shadow: 0 0 15px rgba(244, 63, 94, 0.05);
+        }
+
+        .badge-win { background: var(--neon-emerald); box-shadow: 0 0 10px var(--neon-emerald); color: white; }
+        .badge-loss { background: var(--neon-pink); box-shadow: 0 0 10px var(--neon-pink); color: white; }
+
+        .date-divider { display: flex; align-items: center; gap: 15px; margin: 30px 0 20px 0; }
+        .date-divider span { 
+            font-size: 0.75rem; 
+            font-weight: bold; 
+            color: var(--neon-blue); 
+            background: rgba(14, 165, 233, 0.08); 
+            border: 1px solid rgba(14, 165, 233, 0.2); 
+            padding: 4px 16px; 
+            border-radius: 50px; 
+            text-shadow: 0 0 5px rgba(14, 165, 233, 0.5);
+        }
+        .date-divider::before, .date-divider::after { 
+            content: ""; 
+            flex: 1; 
+            height: 1px; 
+            background: linear-gradient(90deg, transparent, rgba(14, 165, 233, 0.3), transparent); 
+        }
+
+        .marquee-container { 
+            overflow: hidden; 
+            white-space: nowrap; 
+            width: 100%; 
+            background: #000; 
+            border-top: 1px solid rgba(255, 255, 255, 0.03); 
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.8);
+        }
+        .marquee-content { display: inline-block; animation: scroll-left 30s linear infinite; }
+        .sponsor-logo { display: inline-block; height: 32px; margin: 15px 35px; filter: grayscale(100%) brightness(1.5) opacity(0.4); transition: 0.3s; }
+        .sponsor-logo:hover { filter: grayscale(0%) brightness(1) opacity(1); }
+        
+        @keyframes scroll-left { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+        /* Animation for result */
+        .result-glow {
+            animation: glow-pulse 2s infinite ease-in-out;
+        }
+        @keyframes glow-pulse {
+            0%, 100% { box-shadow: 0 0 15px rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.3); }
+            50% { box-shadow: 0 0 30px rgba(244, 63, 94, 0.5); border-color: rgba(244, 63, 94, 0.7); }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-32">
+
+    <!-- Header -->
+    <div class="sticky top-0 z-50 bg-[#050505]/80 backdrop-blur-xl border-b border-white/5 px-4 py-4">
+        <div class="max-w-xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-11 h-11 bg-rose-600 rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(225,29,72,0.5)]">
+                    <i class="fas fa-futbol text-white text-2xl neon-icon"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black text-white uppercase tracking-tighter leading-none neon-text-pink">ONE KICK</h1>
+                    <p class="text-[10px] text-rose-400 font-bold uppercase tracking-[0.2em] mt-1 opacity-80">Cyber Prediction Bot</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="toggleAdminView()" class="w-10 h-10 rounded-full flex items-center justify-center text-gray-600 hover:text-rose-500 hover:bg-rose-500/10 transition-all"><i class="fas fa-user-shield text-sm"></i></button>
+                <button onclick="location.reload()" class="w-10 h-10 rounded-full flex items-center justify-center text-gray-600 hover:text-white hover:bg-white/10 transition-all"><i class="fas fa-redo-alt text-sm"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Navigation -->
+    <div class="max-w-xl mx-auto flex border-b border-white/5 mb-8">
+        <button id="tabCalculator" onclick="switchView('calculator')" class="tab-btn flex-1 py-5 text-[11px] uppercase tracking-widest active">Calculator</button>
+        <button id="tabMatches" onclick="switchView('matches')" class="tab-btn flex-1 py-5 text-[11px] uppercase tracking-widest">Daily Tips</button>
+    </div>
+
+    <div class="max-w-xl mx-auto px-4">
+        
+        <!-- CALCULATOR VIEW -->
+        <div id="calculatorView" class="space-y-8">
+            <div class="glass-card rounded-3xl p-6 space-y-5 shadow-2xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-rose-600/5 blur-[60px] rounded-full"></div>
+                
+                <input type="text" id="leagueName" placeholder="League Name (ဥပမာ- Premier League)" class="input-field w-full px-5 py-4 rounded-2xl text-white text-sm">
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="text" id="homeTeam" placeholder="Home Team" class="input-field w-full px-5 py-4 rounded-2xl text-white text-sm">
+                    <input type="text" id="awayTeam" placeholder="Away Team" class="input-field w-full px-5 py-4 rounded-2xl text-white text-sm">
+                </div>
+
+                <div class="relative">
+                    <select id="favTeam" class="input-field w-full px-5 py-4 rounded-2xl text-white text-sm appearance-none">
+                        <option value="home">Home (ကြေးပေးအသင်း)</option>
+                        <option value="away">Away (ကြေးပေးအသင်း)</option>
+                    </select>
+                    <div class="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-rose-500"><i class="fas fa-chevron-down text-xs"></i></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="text" id="handicap" placeholder="Handicap (1-15)" class="input-field w-full px-5 py-4 rounded-2xl text-white text-sm">
+                    <input type="text" id="total" placeholder="OU Total (3+20)" class="input-field w-full px-5 py-4 rounded-2xl text-white text-sm">
+                </div>
+
+                <button onclick="predictMatch()" class="red-gradient-btn w-full py-5 rounded-2xl text-white font-black uppercase tracking-[0.15em] text-sm mt-2">
+                    Predict Result
+                </button>
+            </div>
+
+            <!-- Prediction Result -->
+            <div id="resultContainer" class="hidden">
+                <div class="glass-card rounded-3xl p-8 text-center border-rose-500/40 result-glow">
+                    <p id="matchHeader" class="text-[10px] text-rose-400 font-black mb-3 uppercase tracking-widest"></p>
+                    <div id="predictionOutput" class="text-3xl font-black tracking-tighter text-white"></div>
+                </div>
+            </div>
+
+            <!-- Telegram Channel Button -->
+            <div class="pt-4">
+                <a href="https://t.me/onekick_ofc" target="_blank" class="tg-gradient-btn w-full py-5 rounded-2xl flex items-center justify-center gap-4 text-white font-black uppercase tracking-widest text-sm">
+                    <i class="fab fa-telegram-plane text-xl"></i>
+                    Join Telegram Channel
+                </a>
+                <div class="flex items-center justify-center gap-2 mt-4 opacity-40">
+                    <span class="h-[1px] w-8 bg-white/20"></span>
+                    <p class="text-[9px] font-bold uppercase tracking-widest">VIP Tips Available</p>
+                    <span class="h-[1px] w-8 bg-white/20"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- DAILY TIPS VIEW -->
+        <div id="matchesView" class="hidden">
+            <div class="flex justify-center gap-3 mb-8">
+                <button id="subTabTips" onclick="switchSubTab('tips')" class="sub-tab-btn active uppercase tracking-widest">Daily Tips</button>
+                <button id="subTabResults" onclick="switchSubTab('results')" class="sub-tab-btn uppercase tracking-widest">History</button>
+            </div>
+            <div id="tipsContent" class="space-y-5"></div>
+            <div id="resultsContent" class="hidden space-y-5"></div>
+        </div>
+
+        <!-- ADMIN PANEL VIEW -->
+        <div id="adminView" class="hidden space-y-8">
+            <div class="glass-card rounded-3xl p-6 border-dashed border-rose-500/30 space-y-4">
+                <div class="flex items-center gap-2 text-rose-500 mb-2">
+                    <i class="fas fa-bolt text-xs"></i>
+                    <h2 class="font-black text-[11px] uppercase tracking-widest">Post New Prediction</h2>
+                </div>
+                <input type="text" id="adminLeague" placeholder="League" class="input-field w-full px-5 py-3 rounded-xl text-sm">
+                <input type="text" id="adminMatchTitle" placeholder="Match Title (Home vs Away)" class="input-field w-full px-5 py-3 rounded-xl text-sm">
+                <input type="text" id="adminPick" placeholder="Your Pick" class="input-field w-full px-5 py-3 rounded-xl text-sm">
+                <button onclick="saveAdminMatch()" class="w-full bg-rose-600 py-4 rounded-xl font-black text-xs uppercase tracking-widest shadow-lg shadow-rose-900/20">Post Now</button>
+            </div>
+            <div id="adminMatchesList" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- Sponsor Footer -->
+    <div class="fixed bottom-0 left-0 w-full z-40 bg-[#000]">
+        <div class="marquee-container">
+            <div class="marquee-content" id="marqueeContent"></div>
+        </div>
+    </div>
+
+    <script>
+        let matches = [];
+        let sponsors = [];
+        const ADMIN_PASS = "admin123";
+
+        window.onload = () => {
+            if (window.fb) {
+                window.fb.listenToMatches(data => { matches = data; renderAll(); });
+                window.fb.listenToSponsors(data => { sponsors = data; renderSponsors(); });
+            }
+        };
+
+        function switchView(view) {
+            document.querySelectorAll('#calculatorView, #matchesView, #adminView').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            if(view === 'calculator') { document.getElementById('calculatorView').classList.remove('hidden'); document.getElementById('tabCalculator').classList.add('active'); }
+            else if(view === 'matches') { document.getElementById('matchesView').classList.remove('hidden'); document.getElementById('tabMatches').classList.add('active'); }
+            else if(view === 'admin') document.getElementById('adminView').classList.remove('hidden');
+        }
+
+        function switchSubTab(tab) {
+            document.getElementById('tipsContent').classList.toggle('hidden', tab !== 'tips');
+            document.getElementById('resultsContent').classList.toggle('hidden', tab !== 'results');
+            document.getElementById('subTabTips').classList.toggle('active', tab === 'tips');
+            document.getElementById('subTabResults').classList.toggle('active', tab === 'results');
+        }
+
+        function toggleAdminView() {
+            const pass = prompt("Admin Password:");
+            if(pass === ADMIN_PASS) switchView('admin');
+        }
+
+        async function saveAdminMatch() {
+            const league = document.getElementById('adminLeague').value;
+            const title = document.getElementById('adminMatchTitle').value;
+            const pick = document.getElementById('adminPick').value;
+            if(!title || !pick) return;
+            const timeStr = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+            await window.fb.saveMatch({ league, title, pick, time: timeStr });
+            document.getElementById('adminLeague').value = ""; document.getElementById('adminMatchTitle').value = ""; document.getElementById('adminPick').value = "";
+        }
+
+        function renderAll() {
+            renderTipsList();
+            renderResultsList();
+            renderAdminMatches();
+        }
+
+        function createTipCard(m) {
+            let cardClass = "glass-card";
+            let badgeClass = "bg-white/5 text-gray-500";
+            let pickStyle = "";
+
+            if(!m.result) {
+                cardClass = "card-tip-active";
+                pickStyle = "neon-text-blue";
+            } else if(m.result === 'WIN') {
+                cardClass = "card-win";
+                badgeClass = "badge-win";
+            } else if(m.result === 'LOSS') {
+                cardClass = "card-loss";
+                badgeClass = "badge-loss";
+            }
+
+            return `
+                <div class="${cardClass} rounded-3xl p-6 transition-all duration-500 hover:translate-y-[-5px]">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex flex-col">
+                            <span class="text-[10px] ${m.result ? 'text-white/60' : 'text-sky-500/80'} font-black uppercase tracking-[0.2em] mb-1">${m.league || 'Football Match'}</span>
+                            <span class="text-[9px] text-gray-500 font-bold tracking-widest"><i class="far fa-clock mr-1"></i> ${m.time}</span>
+                        </div>
+                        ${m.result ? `<span class="${badgeClass} px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-2xl">${m.result}</span>` : ''}
+                    </div>
+                    <h3 class="text-lg font-bold mb-5 tracking-tight ${m.result ? 'text-white' : 'text-gray-100'} leading-tight">${m.title}</h3>
+                    <div class="bg-black/40 rounded-2xl py-4 text-center font-black text-white text-xl border border-white/5 uppercase tracking-widest shadow-inner">
+                        <span class="${pickStyle}">${m.pick}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderTipsList() {
+            const list = document.getElementById('tipsContent');
+            const filtered = matches.filter(m => !m.result);
+            list.innerHTML = buildGroupedList(filtered);
+        }
+
+        function renderResultsList() {
+            const list = document.getElementById('resultsContent');
+            const filtered = matches.filter(m => m.result);
+            list.innerHTML = buildGroupedList(filtered);
+        }
+
+        function buildGroupedList(data) {
+            if (data.length === 0) return `<div class="text-center py-24 opacity-20 text-[10px] uppercase font-black tracking-[0.5em]">No Data Available</div>`;
+            
+            let html = '';
+            let lastDate = '';
+            data.forEach(m => {
+                const currentDate = m.date || 'Pending';
+                if (currentDate !== lastDate) {
+                    html += `<div class="date-divider"><span>${currentDate}</span></div>`;
+                    lastDate = currentDate;
+                }
+                html += createTipCard(m);
+            });
+            return html;
+        }
+
+        function renderAdminMatches() {
+            const list = document.getElementById('adminMatchesList');
+            list.innerHTML = matches.map(m => `
+                <div class="glass-card rounded-2xl p-4 space-y-3 text-xs">
+                    <div class="flex justify-between items-start">
+                        <div class="truncate w-2/3">
+                            <b class="text-rose-500 uppercase tracking-widest text-[9px]">${m.date || 'Pending'}</b><br>
+                            <span class="text-white font-bold">${m.title}</span>
+                        </div>
+                        <button onclick="window.fb.deleteMatch('${m.id}')" class="text-gray-700 p-2 hover:text-rose-500 transition-colors"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+                    <div class="flex gap-2 justify-end pt-2 border-t border-white/5">
+                        <button onclick="window.fb.updateResult('${m.id}', 'WIN')" class="flex-1 py-2 bg-emerald-600/20 text-emerald-500 rounded-lg text-[10px] font-black uppercase tracking-wider border border-emerald-500/30">WIN</button>
+                        <button onclick="window.fb.updateResult('${m.id}', 'LOSS')" class="flex-1 py-2 bg-rose-600/20 text-rose-500 rounded-lg text-[10px] font-black uppercase tracking-wider border border-rose-500/30">LOSS</button>
+                        <button onclick="window.fb.updateResult('${m.id}', '')" class="w-10 py-2 bg-gray-800 rounded-lg text-gray-400 border border-white/5"><i class="fas fa-undo text-[10px]"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function predictMatch() {
+            const hcp = document.getElementById('handicap').value.trim();
+            const over_hcps = ["1-10", "1-15", "1-20", "1-25", "1-30", "1+20", "1+25", "1+30", "1+35", "1+40", "-20", "-25", "-30", "1-70", "1-80"];
+            const under_hcps = ["=", "-5", "-10", "1+50", "1+60"];
+            
+            let resText = (over_hcps.includes(hcp)) ? "ဂိုးပေါ် (OVER)" : 
+                          (under_hcps.includes(hcp)) ? "ဂိုးအောက် (UNDER)" : "Formula Error";
+            
+            let colorClass = (over_hcps.includes(hcp)) ? "text-emerald-400" : 
+                             (under_hcps.includes(hcp)) ? "text-rose-500" : "text-gray-500";
+            
+            const container = document.getElementById('resultContainer');
+            container.classList.remove('hidden');
+            document.getElementById('predictionOutput').innerHTML = `<span class="${colorClass}">${resText}</span>`;
+            document.getElementById('matchHeader').innerText = `${document.getElementById('leagueName').value || 'Match'} Prediction`;
+            
+            container.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function renderSponsors() {
+            const container = document.getElementById('marqueeContent');
+            if(sponsors.length === 0) { container.innerHTML = ""; return; }
+            const content = sponsors.map(s => `<img src="${s.img}" class="sponsor-logo" alt="${s.name}" onerror="this.src='https://via.placeholder.com/100x40?text=${s.name}'">`).join('');
+            container.innerHTML = content + content;
+        }
+    </script>
+</body>
+</html>
